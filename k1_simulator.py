@@ -501,18 +501,12 @@ class K1Simulator:
     
     def _process_server_message(self, message):
         """서버 메시지 처리 및 응답 생성 (K1 시스템에서 받은 메시지에 대한 응답)"""
-        # INPUT_X 메시지 처리 → INPUT_START_X → INPUT_SHIFT_START_X → INPUT_SHIFT_END_X → INPUT_END_X 응답
-        if message.startswith("INPUT_") and not message.startswith("INPUT_START") and not message.startswith("INPUT_END") and not message.startswith("INPUT_SHIFT"):
-            match = re.match(r"INPUT_(\d+)", message)
-            if match:
-                slot = match.group(1)
-                print(f"[서버 메시지 처리] INPUT_{slot} 수신 → 순차 응답 전송 (5초 간격)")
-                # 순차적으로 응답 전송 (5초 간격)
-                threading.Timer(0.2, self._send_to_server_clients, args=(f"INPUT_START_{slot}\n",)).start()
-                threading.Timer(5.2, self._send_to_server_clients, args=(f"INPUT_SHIFT_START_{slot}\n",)).start()
-                threading.Timer(10.2, self._send_to_server_clients, args=(f"INPUT_SHIFT_END_{slot}\n",)).start()
-                threading.Timer(15.2, self._send_to_server_clients, args=(f"INPUT_END_{slot}\n",)).start()
-                return "Connect_Success\n"  # 연결 성공 응답
+        # INPUT_0 메시지 처리 → INPUT_START_0 즉시 전송, 바로 INPUT_END_0 전송 (SHIFT 메시지 없음)
+        if message == "INPUT_0":
+            print(f"[서버 메시지 처리] INPUT_0 수신 → INPUT_START_0 즉시 전송, 바로 INPUT_END_0 전송")
+            self._send_to_server_clients(f"INPUT_START_0\n")
+            self._send_to_server_clients(f"INPUT_END_0\n")
+            return "Connect_Success\n"  # 연결 성공 응답
         
         # OUTPUT_X 메시지 처리 → OUTPUT_START_X → OUTPUT_MOTION_START_X → OUTPUT_MOTION_END_X → OUTPUT_END_X 응답
         elif message.startswith("OUTPUT_") and not message.startswith("OUTPUT_START") and not message.startswith("OUTPUT_END") and not message.startswith("OUTPUT_MOTION"):
@@ -592,13 +586,13 @@ class K1Simulator:
             if match:
                 target_slot = match.group(1)  # 목적지 슬롯
                 source_slot = "0"  # 시작 슬롯은 항상 0번
-                print(f"[서버 메시지 처리] MOVE_{target_slot} 수신 → 순차 응답 전송 (5초 간격)")
+                print(f"[서버 메시지 처리] MOVE_{target_slot} 수신 → 순차 응답 전송 (2초 간격)")
                 threading.Timer(0.2, self._send_to_server_clients, args=(f"MOVE_START_{target_slot}\n",)).start()
-                threading.Timer(5.2, self._send_to_server_clients, args=(f"TIMER_STOP_{source_slot}\n",)).start()
-                threading.Timer(10.2, self._send_to_server_clients, args=(f"MOVE_MOTION_START_{target_slot}\n",)).start()
-                threading.Timer(15.2, self._send_to_server_clients, args=(f"TIMER_START_{target_slot}\n",)).start()
-                threading.Timer(20.2, self._send_to_server_clients, args=(f"MOVE_MOTION_END_{target_slot}\n",)).start()
-                threading.Timer(25.2, self._send_to_server_clients, args=(f"MOVE_END_{target_slot}\n",)).start()
+                threading.Timer(2.2, self._send_to_server_clients, args=(f"TIMER_STOP_{source_slot}\n",)).start()
+                threading.Timer(4.2, self._send_to_server_clients, args=(f"MOVE_MOTION_START_{target_slot}\n",)).start()
+                threading.Timer(6.2, self._send_to_server_clients, args=(f"TIMER_START_{target_slot}\n",)).start()
+                threading.Timer(8.2, self._send_to_server_clients, args=(f"MOVE_MOTION_END_{target_slot}\n",)).start()
+                threading.Timer(10.2, self._send_to_server_clients, args=(f"MOVE_END_{target_slot}\n",)).start()
                 return "Connect_Success\n"
         
         # CLEAN_X 메시지 처리 → CLEAN_POS_X → CLEAN_END_X 응답
